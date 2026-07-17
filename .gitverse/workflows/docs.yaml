@@ -1,0 +1,38 @@
+# GitVerse CI/CD: генерация API-документации phpDocumentor в каталог site/.
+# Отдельный раннер под документацию; выполняется независимо от quality/publish.
+# Checkout — вручную через git (php-контейнер без node), как в quality.yaml.
+name: Docs
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['**']
+  pull_request:
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    container:
+      image: php:8.3-cli
+    steps:
+      - name: System deps + PHP extensions
+        run: |
+          apt-get update -qq
+          apt-get install -y --no-install-recommends git ca-certificates unzip libonig-dev graphviz
+          docker-php-ext-install -j"$(nproc)" mbstring
+      - name: Checkout (вручную — php-контейнер без node)
+        run: |
+          git init -q .
+          git config --global --add safe.directory "$(pwd)"
+          git remote add origin "${{ github.server_url }}/${{ github.repository }}.git"
+          git -c http.extraHeader="Authorization: token ${{ github.token }}" fetch --depth 1 origin "${{ github.sha }}" \
+            || git fetch --depth 1 origin "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
+      - name: Install phpDocumentor
+        run: |
+          curl -sSL https://github.com/phpDocumentor/phpDocumentor/releases/latest/download/phpDocumentor.phar -o /usr/local/bin/phpdoc
+          chmod +x /usr/local/bin/phpdoc
+      - name: Generate API docs -> site/
+        run: |
+          mkdir -p var/cache/phpdoc site
+          php /usr/local/bin/phpdoc run --config=phpdoc.dist.xml --target=site
