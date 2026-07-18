@@ -28,6 +28,7 @@
     },
     "require-dev": {
         "deptrac/deptrac": "^3.0 || ^4.0",
+        "doctrine/inflector": "^2.0",
         "ergebnis/composer-normalize": "^2.45",
         "friendsofphp/php-cs-fixer": "^3.75",
         "icanhazstring/composer-unused": "^0.9",
@@ -44,6 +45,7 @@
         "rector/rector": "^1.2 || ^2.0",
         "roave/security-advisories": "dev-latest",
         "squizlabs/php_codesniffer": "^3.12 || ^4.0",
+        "symfony/string": "^6.4 || ^7.0",
         "vimeo/psalm": "^6.0",
         "webmozart/assert": "^1.11"
     },
