@@ -33,18 +33,31 @@ final class ShippedDataTest extends TestCase
     public static function shipped(): iterable
     {
         yield 'ru/noun' => ['ru', WordClass::Noun];
+
         yield 'ru/name' => ['ru', WordClass::GivenName];
+
         yield 'ru/verb' => ['ru', WordClass::Verb];
+
         yield 'en/noun' => ['en', WordClass::Noun];
+
         yield 'en/verb' => ['en', WordClass::Verb];
+
         yield 'de/noun' => ['de', WordClass::Noun];
+
         yield 'de/name' => ['de', WordClass::GivenName];
+
         yield 'de/verb' => ['de', WordClass::Verb];
+
         yield 'fr/noun' => ['fr', WordClass::Noun];
+
         yield 'fr/name' => ['fr', WordClass::GivenName];
+
         yield 'fr/verb' => ['fr', WordClass::Verb];
+
         yield 'es/noun' => ['es', WordClass::Noun];
+
         yield 'es/name' => ['es', WordClass::GivenName];
+
         yield 'es/verb' => ['es', WordClass::Verb];
     }
 

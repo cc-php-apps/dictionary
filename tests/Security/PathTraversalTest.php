@@ -24,16 +24,25 @@ final class PathTraversalTest extends TestCase
     public static function hostileLanguages(): iterable
     {
         yield 'выход из каталога' => ['../ru'];
+
         yield 'абсолютный путь' => ['/etc'];
+
         yield 'null-байт' => ["ru\0"];
+
         yield 'верхний регистр' => ['RU'];
+
         yield 'пустая строка' => [''];
+
         yield 'слишком длинный' => ['russian'];
+
         yield 'обратный слэш' => ['..\\ru'];
+
         yield 'точка' => ['.'];
+
         // без каретки хвост «ru» валиден, а data/a/../../data/ru существует —
         // мутация regex открыла бы обход
         yield 'обход с валидным хвостом' => ['a/../../data/ru'];
+
         // без доллара валидно начало «ru», а data/ru/../en существует
         yield 'обход с валидным началом' => ['ru/../en'];
     }

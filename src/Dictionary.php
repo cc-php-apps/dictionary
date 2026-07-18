@@ -221,6 +221,7 @@ final class Dictionary implements Countable
     /**
      * Число записей.
      */
+    #[\Override]
     public function count(): int
     {
         return \count($this->entries);

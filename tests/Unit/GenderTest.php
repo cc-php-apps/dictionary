@@ -22,8 +22,11 @@ final class GenderTest extends TestCase
     public static function codes(): iterable
     {
         yield 'мужской' => ['m', Gender::Masculine];
+
         yield 'женский' => ['f', Gender::Feminine];
+
         yield 'средний' => ['n', Gender::Neuter];
+
         yield 'общий' => ['c', Gender::Common];
     }
 
@@ -46,8 +49,11 @@ final class GenderTest extends TestCase
     public static function coverage(): iterable
     {
         yield 'Masculine' => [Gender::Masculine, true, false];
+
         yield 'Feminine' => [Gender::Feminine, false, true];
+
         yield 'Neuter' => [Gender::Neuter, false, false];
+
         yield 'Common' => [Gender::Common, true, true];
     }
 
