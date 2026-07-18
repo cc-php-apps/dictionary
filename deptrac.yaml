@@ -1,4 +1,4 @@
-# Архитектурные слои пакета. При появлении подсистем в src/ добавьте слои и правила.
+# Архитектурные слои пакета: собственный код (Package) и внешние зависимости (Vendor).
 deptrac:
   paths:
     - src
@@ -7,5 +7,11 @@ deptrac:
       collectors:
         - type: directory
           value: src/.*
+    - name: Vendor
+      collectors:
+        - type: classLike
+          value: '^(?!CloudCastle\\Dictionary\\).*'
   ruleset:
-    Package: ~
+    Package:
+      - Vendor
+    Vendor: ~

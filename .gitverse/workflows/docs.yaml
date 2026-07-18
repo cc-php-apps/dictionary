@@ -30,8 +30,14 @@ jobs:
           git checkout -q FETCH_HEAD
       - name: Install phpDocumentor
         run: |
-          curl -sSL https://github.com/phpDocumentor/phpDocumentor/releases/latest/download/phpDocumentor.phar -o /usr/local/bin/phpdoc
+          for i in 1 2 3 4 5; do
+            curl -fsSL --connect-timeout 30 --max-time 300 \
+              https://github.com/phpDocumentor/phpDocumentor/releases/latest/download/phpDocumentor.phar \
+              -o /usr/local/bin/phpdoc && break
+            echo "Повтор загрузки phpDocumentor ($i)..."; sleep 5
+          done
           chmod +x /usr/local/bin/phpdoc
+          php /usr/local/bin/phpdoc --version
       - name: Generate API docs -> site/
         run: |
           mkdir -p var/cache/phpdoc site
