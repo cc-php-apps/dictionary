@@ -1,6 +1,6 @@
 {
     "name": "cloud-castle/dictionary",
-    "description": "Production-ready PHP 8.1+ package (CloudCastle Dictionary).",
+    "description": "Многоязычный словарь выверенных словоформ для PHP 8.1+: точные формы (в т.ч. нерегулярные) для нескольких языков, поиск по лемме и любой форме, слияние пользовательских словарей. Нулевые внешние зависимости.",
     "license": "MIT",
     "type": "library",
     "keywords": [
@@ -31,7 +31,9 @@
         "doctrine/inflector": "^2.0",
         "ergebnis/composer-normalize": "^2.45",
         "friendsofphp/php-cs-fixer": "^3.75",
+        "icanboogie/inflector": "^2.2",
         "icanhazstring/composer-unused": "^0.9",
+        "illuminate/support": "^10.0",
         "infection/infection": "^0.29 || ^0.33",
         "php-parallel-lint/php-parallel-lint": "^1.4",
         "phpmd/phpmd": "^2.15",
@@ -131,6 +133,12 @@
         "deps-audit": "composer audit",
         "deptrac": "deptrac analyse --fail-on-uncovered --report-uncovered",
         "docs": "phpdoc run --config=phpdoc.dist.xml --target=site",
+        "docs:build": [
+            "@docs:compare",
+            "@docs:generate"
+        ],
+        "docs:compare": "@php benchmarks/compare.php",
+        "docs:generate": "@php benchmarks/generate.php",
         "fix": [
             "@rector-fix",
             "@cs-fix",
@@ -182,6 +190,9 @@
         "deps-audit": "Проверка уязвимостей зависимостей (composer audit)",
         "deptrac": "Проверка архитектурных слоёв",
         "docs": "Сгенерировать API-документацию (phpDocumentor) в каталог site/",
+        "docs:build": "Прогнать сравнительные тесты и сгенерировать таблицы сравнения",
+        "docs:compare": "Прогнать честные сравнительные бенчмарки (benchmarks/compare.php)",
+        "docs:generate": "Сгенерировать таблицы сравнения в README/wiki/doc из результатов",
         "fix": "Автоисправления: Rector + PHP CS Fixer + PHPCBF",
         "infection": "Мутационное тестирование (алиас test:mutation)",
         "lint": "Проверка синтаксиса PHP",

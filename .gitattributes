@@ -21,3 +21,6 @@
 /site                 export-ignore
 /wiki                 export-ignore
 /phpdoc.dist.xml      export-ignore
+/benchmarks     export-ignore
+/var     export-ignore
+/doc     export-ignore

@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "Если вы используете это ПО, сошлитесь на него, пожалуйста, так."
+title: "CloudCastle Dictionary"
+abstract: >-
+  Многоязычный словарь выверенных словоформ для PHP 8.1+: точные формы (в т.ч.
+  нерегулярные) для нескольких языков, поиск по лемме и любой словоформе, слияние
+  пользовательских словарей при нулевых внешних зависимостях.
+type: software
+authors:
+  - name: "CloudCastle"
+    email: alex-4-17@yandex.ru
+    website: "https://gitverse.ru/cloud-castle"
+license: MIT
+repository-code: "https://gitverse.ru/cloud-castle/dictionary"
+url: "https://packagist.org/packages/cloud-castle/dictionary"
+keywords:
+  - php
+  - dictionary
+  - inflection
+  - pluralization
+  - linguistics
