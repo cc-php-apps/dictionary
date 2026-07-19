@@ -35,20 +35,15 @@ const CASES = [
     'criterion' => 'criteria',
 ];
 
-$dict = Dictionary::load('en', WordClass::Noun);
-
-/** Все выверенные слова словаря — представительная разнородная нагрузка. */
-$words = $dict->lemmas();
-
-$doctrine = InflectorFactory::create()->build();
-$symfony = new EnglishInflector();
-$icanboogie = Inflector::get();
-
-$symfonyPlural = static function (string $word) use ($symfony): string {
-    $forms = $symfony->pluralize($word);
-
-    return (string) end($forms);
-};
+/** Выверенные слова словаря (леммы en/Noun) — представительная разнородная
+ * нагрузка. Захардкожены, чтобы память конкурентов замерялась без загрузки
+ * нашего словаря в их изолированный процесс. */
+$words = [
+    'man', 'woman', 'child', 'person', 'tooth', 'foot', 'mouse', 'goose', 'ox',
+    'sheep', 'deer', 'fish', 'series', 'species', 'crisis', 'analysis', 'basis',
+    'phenomenon', 'criterion', 'datum', 'medium', 'index', 'matrix', 'vertex',
+    'axis', 'leaf', 'knife', 'wife', 'life', 'cactus',
+];
 
 $naive = static function (string $word): string {
     if (preg_match('/(s|x|z|ch|sh)$/', $word)) {
@@ -59,46 +54,65 @@ $naive = static function (string $word): string {
 };
 
 // Все операции устроены одинаково — прямой foreach с одним вызовом на слово,
-// без array_map/обёрток, чтобы харнесс не давал никому форы.
-/** @var array<string, callable(): mixed> $operations */
-$operations = [
-    'cloud-castle/dictionary' => static function () use ($dict, $words): array {
-        $out = [];
+// без array_map/обёрток. Ленивые фабрики создают инфлектор/словарь только при
+// вызове — для честной изоляции памяти (при `--memory <target>` в процесс
+// попадает лишь целевая библиотека, а не все инфлекторы сразу).
+/** @var array<string, callable(): callable(): array<int, ?string>> $makeOperation */
+$makeOperation = [
+    'cloud-castle/dictionary' => static function () use ($words): callable {
+        $dict = Dictionary::load('en', WordClass::Noun);
 
-        foreach ($words as $w) {
-            $out[] = $dict->formOf($w, 'nom:pl');
-        }
+        return static function () use ($dict, $words): array {
+            $out = [];
 
-        return $out;
+            foreach ($words as $w) {
+                $out[] = $dict->formOf($w, 'nom:pl');
+            }
+
+            return $out;
+        };
     },
-    'doctrine/inflector' => static function () use ($doctrine, $words): array {
-        $out = [];
+    'doctrine/inflector' => static function () use ($words): callable {
+        $doctrine = InflectorFactory::create()->build();
 
-        foreach ($words as $w) {
-            $out[] = $doctrine->pluralize($w);
-        }
+        return static function () use ($doctrine, $words): array {
+            $out = [];
 
-        return $out;
+            foreach ($words as $w) {
+                $out[] = $doctrine->pluralize($w);
+            }
+
+            return $out;
+        };
     },
-    'symfony/string' => static function () use ($symfonyPlural, $words): array {
-        $out = [];
+    'symfony/string' => static function () use ($words): callable {
+        $symfony = new EnglishInflector();
 
-        foreach ($words as $w) {
-            $out[] = $symfonyPlural($w);
-        }
+        return static function () use ($symfony, $words): array {
+            $out = [];
 
-        return $out;
+            foreach ($words as $w) {
+                $forms = $symfony->pluralize($w);
+                $out[] = (string) end($forms);
+            }
+
+            return $out;
+        };
     },
-    'icanboogie/inflector' => static function () use ($icanboogie, $words): array {
-        $out = [];
+    'icanboogie/inflector' => static function () use ($words): callable {
+        $icanboogie = Inflector::get();
 
-        foreach ($words as $w) {
-            $out[] = $icanboogie->pluralize($w);
-        }
+        return static function () use ($icanboogie, $words): array {
+            $out = [];
 
-        return $out;
+            foreach ($words as $w) {
+                $out[] = $icanboogie->pluralize($w);
+            }
+
+            return $out;
+        };
     },
-    'illuminate/support' => static function () use ($words): array {
+    'illuminate/support' => static fn (): callable => static function () use ($words): array {
         $out = [];
 
         foreach ($words as $w) {
@@ -107,7 +121,7 @@ $operations = [
 
         return $out;
     },
-    'native/naive' => static function () use ($naive, $words): array {
+    'native/naive' => static fn (): callable => static function () use ($naive, $words): array {
         $out = [];
 
         foreach ($words as $w) {
@@ -127,12 +141,14 @@ foreach ($argv as $index => $arg) {
 }
 
 if ($memoryTarget !== null) {
-    $operation = $operations[$memoryTarget] ?? null;
+    $make = $makeOperation[$memoryTarget] ?? null;
 
-    if ($operation === null) {
+    if ($make === null) {
         fwrite(STDERR, "Неизвестный аналог: {$memoryTarget}\n");
         exit(1);
     }
+
+    $operation = $make();
 
     for ($i = 0; $i < ITERATIONS; $i++) {
         $operation();
@@ -142,16 +158,28 @@ if ($memoryTarget !== null) {
     exit(0);
 }
 
+/** @var array<string, callable(): array<int, ?string>> $operations */
+$operations = array_map(static fn (callable $make): callable => $make(), $makeOperation);
+
 /**
  * Матрица корректности: правильно ли решение образует форму каждого трудного
  * слова. Заполняется реальными вызовами — ничего не выдумано.
  *
  * @var array<string, callable(string): string> $pluralizers
  */
+$dict = Dictionary::load('en', WordClass::Noun);
+$doctrine = InflectorFactory::create()->build();
+$icanboogie = Inflector::get();
+$symfony = new EnglishInflector();
+
 $pluralizers = [
     'cloud-castle/dictionary' => static fn (string $w): string => (string) $dict->formOf($w, 'nom:pl'),
     'doctrine/inflector' => $doctrine->pluralize(...),
-    'symfony/string' => $symfonyPlural,
+    'symfony/string' => static function (string $w) use ($symfony): string {
+        $forms = $symfony->pluralize($w);
+
+        return (string) end($forms);
+    },
     'icanboogie/inflector' => static fn (string $w): string => $icanboogie->pluralize($w),
     'illuminate/support' => Str::plural(...),
     'native/naive' => $naive,
@@ -238,7 +266,7 @@ $result = [
         'results' => $performance,
     ],
     'memory' => [
-        'operation' => 'Пик памяти на ' . number_format(ITERATIONS, 0, '.', ' ') . ' операций (изолированный процесс)',
+        'operation' => 'Пик памяти на ' . number_format(ITERATIONS, 0, '.', ' ') . ' операций (изолированный процесс, только целевая библиотека)',
         'unit' => 'KB',
         'results' => $memory,
     ],
