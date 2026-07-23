@@ -27,6 +27,8 @@ enum Gender: string
 
     /**
      * Род из односимвольного кода словарных данных.
+     *
+     * @param string $code односимвольный код рода («m», «f», «n», «c»)
      */
     public static function fromCode(string $code): self
     {
@@ -35,6 +37,8 @@ enum Gender: string
 
     /**
      * Применим ли род к мужскому полу (Masculine или Common).
+     *
+     * @return bool Применим ли род к мужскому полу (Masculine или Common)
      */
     public function coversMasculine(): bool
     {
@@ -43,6 +47,8 @@ enum Gender: string
 
     /**
      * Применим ли род к женскому полу (Feminine или Common).
+     *
+     * @return bool Применим ли род к женскому полу (Feminine или Common)
      */
     public function coversFeminine(): bool
     {

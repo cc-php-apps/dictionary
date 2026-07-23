@@ -21,6 +21,8 @@ final class InvalidEntryException extends InvalidArgumentException implements Di
 
     /**
      * Дубликат леммы при построении словаря.
+     *
+     * @param string $lemma повторяющаяся лемма
      */
     public static function duplicateLemma(string $lemma): self
     {

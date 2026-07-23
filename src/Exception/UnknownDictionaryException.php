@@ -13,6 +13,9 @@ final class UnknownDictionaryException extends RuntimeException implements Dicti
 {
     /**
      * Нет данных для пары «язык × класс слова».
+     *
+     * @param string $language код запрошенного языка
+     * @param string $wordClass класс слова (часть речи)
      */
     public static function missing(string $language, string $wordClass): self
     {

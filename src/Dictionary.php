@@ -152,6 +152,10 @@ final class Dictionary implements Countable
      *
      * Поиск по лемме — O(1); по прочим формам — O(1) после ленивого
      * построения обратного индекса при первом обращении.
+     *
+     * @param string $word лемма или любая словоформа
+     *
+     * @return ?WordEntry запись словаря либо null, если слова нет
      */
     public function find(string $word): ?WordEntry
     {
@@ -169,6 +173,10 @@ final class Dictionary implements Countable
 
     /**
      * Запись строго по лемме; null, если леммы нет.
+     *
+     * @param string $lemma начальная форма слова
+     *
+     * @return ?WordEntry запись словаря либо null, если леммы нет
      */
     public function findByLemma(string $lemma): ?WordEntry
     {
@@ -183,6 +191,8 @@ final class Dictionary implements Countable
      *
      * @param string $word лемма или любая словоформа
      * @param string $key ключ запрашиваемой формы
+     *
+     * @return ?string запрошенная словоформа либо null, если её нет
      */
     public function formOf(string $word, string $key): ?string
     {
@@ -191,6 +201,10 @@ final class Dictionary implements Countable
 
     /**
      * Есть ли слово (лемма или форма) в словаре.
+     *
+     * @param string $word лемма или любая словоформа
+     *
+     * @return bool true, если слово присутствует в словаре
      */
     public function has(string $word): bool
     {
@@ -202,6 +216,8 @@ final class Dictionary implements Countable
      *
      * При совпадении лемм запись `$other` замещает текущую — так
      * пользовательский словарь уточняет поставляемый.
+     *
+     * @param self $other словарь, записи которого имеют приоритет
      */
     public function merge(self $other): self
     {

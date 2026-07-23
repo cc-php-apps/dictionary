@@ -54,6 +54,8 @@ final class WordEntry
      * Словоформа по ключу либо null, если форма не зафиксирована в словаре.
      *
      * @param string $key ключ формы («gen:sg», «past:f», …)
+     *
+     * @return ?string Словоформа по ключу либо null, если форма не зафиксирована в словаре
      */
     public function form(string $key): ?string
     {
@@ -62,6 +64,10 @@ final class WordEntry
 
     /**
      * Зафиксирована ли форма с данным ключом.
+     *
+     * @param string $key ключ словоформы
+     *
+     * @return bool true, если форма с таким ключом задана
      */
     public function hasForm(string $key): bool
     {
