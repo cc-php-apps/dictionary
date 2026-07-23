@@ -236,6 +236,8 @@ final class Dictionary implements Countable
 
     /**
      * Число записей.
+     *
+     * @return int<0, max> число словарных записей
      */
     #[\Override]
     public function count(): int
