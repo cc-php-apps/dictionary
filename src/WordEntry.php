@@ -85,4 +85,27 @@ final class WordEntry
         // по значениям, финальный array_values выпрямляет список
         return array_values(array_unique([$this->lemma, ...$this->forms]));
     }
+
+    /**
+     * Компактное представление записи: обратная операция {@see fromArray()}.
+     *
+     * Разделы без содержимого опускаются: `f` — при отсутствии форм,
+     * `a` — для неодушевлённых.
+     *
+     * @return array{g: string, f?: array<string, string>, a?: bool} компактные данные записи
+     */
+    public function toArray(): array
+    {
+        $data = ['g' => $this->gender->value];
+
+        if ($this->forms !== []) {
+            $data['f'] = $this->forms;
+        }
+
+        if ($this->animate) {
+            $data['a'] = true;
+        }
+
+        return $data;
+    }
 }

@@ -4,9 +4,14 @@ declare(strict_types=1);
 
 namespace CloudCastle\Dictionary;
 
+use ArrayIterator;
 use CloudCastle\Dictionary\Exception\InvalidEntryException;
 use CloudCastle\Dictionary\Exception\UnknownDictionaryException;
+use CloudCastle\Dictionary\Plural\Plural;
 use Countable;
+use IteratorAggregate;
+use JsonSerializable;
+use Traversable;
 
 /**
  * Словарь словоформ: поиск по лемме и любой форме со словарной точностью.
@@ -16,13 +21,15 @@ use Countable;
  * из записей ({@see fromEntries()}) или компактных данных ({@see fromArray()})
  * и объединяются с поставляемыми ({@see merge()}) — пользовательские записи
  * имеют приоритет.
+ *
+ * @implements IteratorAggregate<string, WordEntry>
  */
-final class Dictionary implements Countable
+final class Dictionary implements Countable, IteratorAggregate, JsonSerializable
 {
     /**
-     * Кэш загруженных поставляемых словарей на процесс.
+     * Кэш загруженных поставляемых словарей на процесс: язык → класс → словарь.
      *
-     * @var array<string, self>
+     * @var array<string, array<string, self>>
      */
     private static array $loaded = [];
 
@@ -32,6 +39,14 @@ final class Dictionary implements Countable
      * @var array<string, string>|null
      */
     private ?array $formIndex = null;
+
+    /**
+     * Индекс «нормализованное слово → лемма» для {@see findLoose()};
+     * строится лениво при первом толерантном поиске.
+     *
+     * @var array<string, string>|null
+     */
+    private ?array $looseIndex = null;
 
     /**
      * Индекс «слово → [ключ → форма]» для {@see formOf()}.
@@ -45,9 +60,12 @@ final class Dictionary implements Countable
 
     /**
      * @param array<string, WordEntry> $entries записи по леммам
+     * @param ?string $language код языка словаря («ru», …) либо null
      */
-    private function __construct(private readonly array $entries)
-    {
+    private function __construct(
+        private readonly array $entries,
+        public readonly ?string $language = null,
+    ) {
         $this->flatIndex = $this->buildFlatIndex();
     }
 
@@ -67,40 +85,50 @@ final class Dictionary implements Countable
             throw UnknownDictionaryException::missing($language, $wordClass->value);
         }
 
-        $key = $language . '/' . $wordClass->value;
+        $class = $wordClass->value;
 
-        if (isset(self::$loaded[$key])) {
-            return self::$loaded[$key];
+        if (isset(self::$loaded[$language][$class])) {
+            return self::$loaded[$language][$class];
         }
 
         $path = self::dataPath($language, $wordClass);
 
         if (!is_file($path)) {
-            throw UnknownDictionaryException::missing($language, $wordClass->value);
+            throw UnknownDictionaryException::missing($language, $class);
         }
 
         /** @var array<string, array{g?: string, f?: array<string, string>, a?: bool}> $raw */
         $raw = require $path;
 
-        return self::$loaded[$key] = self::fromArray($raw);
+        return self::$loaded[$language][$class] = self::fromArray($raw, $language);
     }
 
     /**
      * Пары «язык/класс» словарей, входящих в поставку пакета.
+     *
+     * Файлы данных других подсистем (числительные спеллера) не включаются:
+     * учитываются только классы слов {@see WordClass}.
      *
      * @return list<string> например `['en/noun', 'ru/name', 'ru/noun', …]`
      */
     public static function available(): array
     {
         $found = glob(\dirname(__DIR__) . '/data/*/*.php');
-        $found = $found === false ? [] : $found;
+
+        if (!is_array($found)) {
+            return [];
+        }
 
         $pairs = [];
 
         // glob без GLOB_NOSORT возвращает пути отсортированными —
         // дополнительная сортировка не нужна
         foreach ($found as $path) {
-            $pairs[] = basename(\dirname($path)) . '/' . basename($path, '.php');
+            $class = basename($path, '.php');
+
+            if (WordClass::tryFrom($class) instanceof WordClass) {
+                $pairs[] = basename(\dirname($path)) . '/' . $class;
+            }
         }
 
         return $pairs;
@@ -112,8 +140,9 @@ final class Dictionary implements Countable
      * Числовые леммы («007») PHP хранит int-ключами — приводятся к строке.
      *
      * @param array<array-key, array{g?: string, f?: array<string, string>, a?: bool}> $data компактные записи
+     * @param ?string $language код языка словаря для согласования с числом ({@see agree()})
      */
-    public static function fromArray(array $data): self
+    public static function fromArray(array $data, ?string $language = null): self
     {
         $entries = [];
 
@@ -122,17 +151,18 @@ final class Dictionary implements Countable
             $entries[$lemma] = WordEntry::fromArray($lemma, $item);
         }
 
-        return new self($entries);
+        return new self($entries, $language);
     }
 
     /**
      * Словарь из готовых записей.
      *
      * @param list<WordEntry> $entries записи (леммы не должны повторяться)
+     * @param ?string $language код языка словаря для согласования с числом ({@see agree()})
      *
      * @throws InvalidEntryException при дубликате леммы
      */
-    public static function fromEntries(array $entries): self
+    public static function fromEntries(array $entries, ?string $language = null): self
     {
         $byLemma = [];
 
@@ -144,7 +174,7 @@ final class Dictionary implements Countable
             $byLemma[$entry->lemma] = $entry;
         }
 
-        return new self($byLemma);
+        return new self($byLemma, $language);
     }
 
     /**
@@ -212,16 +242,79 @@ final class Dictionary implements Countable
     }
 
     /**
+     * Толерантный поиск: без учёта регистра и с отождествлением «ё» и «е».
+     *
+     * Сначала точное совпадение ({@see find()}), затем поиск по
+     * нормализованному индексу: `findLoose('Ребенок')` → запись «ребёнок».
+     * Индекс строится лениво при первом обращении.
+     *
+     * @param string $word лемма или словоформа в любом регистре, «е» вместо «ё» допустимо
+     *
+     * @return ?WordEntry запись словаря либо null, если слова нет
+     */
+    public function findLoose(string $word): ?WordEntry
+    {
+        $exact = $this->find($word);
+
+        if ($exact instanceof WordEntry) {
+            return $exact;
+        }
+
+        $index = $this->looseIndex ??= $this->buildLooseIndex();
+        $lemma = $index[self::normalize($word)] ?? null;
+
+        return $lemma === null ? null : $this->entries[$lemma];
+    }
+
+    /**
+     * Словоформа, согласованная с количеством: `agree(5, 'яблоко')` → «яблок».
+     *
+     * Категория количества определяется правилами CLDR языка словаря
+     * ({@see Plural}); слово ищется по лемме или любой форме. Для русской
+     * категории Many счётная форма «cnt» приоритетнее «gen:pl»
+     * («пять человек», не «пять людей»).
+     *
+     * @param int $number количество
+     * @param string $word лемма или любая словоформа
+     *
+     * @return ?string согласованная форма либо null, если слова нет,
+     *                 нужная форма не зафиксирована или язык словаря не задан
+     */
+    public function agree(int $number, string $word): ?string
+    {
+        if ($this->language === null) {
+            return null;
+        }
+
+        $entry = $this->find($word);
+
+        if (!$entry instanceof WordEntry) {
+            return null;
+        }
+
+        foreach (Plural::formKeys($this->language, $number) as $key) {
+            $form = $entry->form($key);
+
+            if ($form !== null) {
+                return $form;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Новый словарь: записи текущего плюс записи `$other`.
      *
      * При совпадении лемм запись `$other` замещает текущую — так
-     * пользовательский словарь уточняет поставляемый.
+     * пользовательский словарь уточняет поставляемый. Язык результата —
+     * язык текущего словаря либо, если он не задан, язык `$other`.
      *
      * @param self $other словарь, записи которого имеют приоритет
      */
     public function merge(self $other): self
     {
-        return new self([...$this->entries, ...$other->entries]);
+        return new self([...$this->entries, ...$other->entries], $this->language ?? $other->language);
     }
 
     /**
@@ -243,6 +336,60 @@ final class Dictionary implements Countable
     public function count(): int
     {
         return \count($this->entries);
+    }
+
+    /**
+     * Итерация записей словаря: лемма → запись.
+     *
+     * @return Traversable<string, WordEntry> записи по леммам
+     */
+    #[\Override]
+    public function getIterator(): Traversable
+    {
+        return new ArrayIterator($this->entries);
+    }
+
+    /**
+     * Компактный экспорт словаря: обратная операция {@see fromArray()}.
+     *
+     * Пустые разделы опускаются: `g` присутствует всегда, `f` — при наличии
+     * форм, `a` — только для одушевлённых. Круговая совместимость:
+     * `fromArray(toArray())` эквивалентен исходному словарю.
+     *
+     * @return array<string, array{g: string, f?: array<string, string>, a?: bool}> компактные записи по леммам
+     */
+    public function toArray(): array
+    {
+        $data = [];
+
+        foreach ($this->entries as $lemma => $entry) {
+            $data[$lemma] = $entry->toArray();
+        }
+
+        return $data;
+    }
+
+    /**
+     * JSON-представление словаря — компактные данные {@see toArray()}.
+     *
+     * @return array<string, array{g: string, f?: array<string, string>, a?: bool}> компактные записи по леммам
+     */
+    #[\Override]
+    public function jsonSerialize(): array
+    {
+        return $this->toArray();
+    }
+
+    /**
+     * Нормализация слова для толерантного поиска: нижний регистр, «ё» → «е».
+     *
+     * @param string $word слово в любом регистре
+     *
+     * @return string нормализованное слово
+     */
+    public static function normalize(string $word): string
+    {
+        return str_replace('ё', 'е', mb_strtolower($word));
     }
 
     /**
@@ -295,6 +442,27 @@ final class Dictionary implements Countable
                 if (!isset($index[$form]) && !isset($this->entries[$form])) {
                     $index[$form] = $lemma;
                 }
+            }
+        }
+
+        return $index;
+    }
+
+    /**
+     * Построить индекс «нормализованное слово → лемма» для толерантного поиска.
+     *
+     * Нормализуются и леммы, и словоформы; при коллизии побеждает
+     * более ранняя запись словаря.
+     *
+     * @return array<string, string>
+     */
+    private function buildLooseIndex(): array
+    {
+        $index = [];
+
+        foreach ($this->entries as $lemma => $entry) {
+            foreach ($entry->allForms() as $form) {
+                $index[self::normalize($form)] ??= $lemma;
             }
         }
 

@@ -98,4 +98,23 @@ final class WordEntryTest extends TestCase
 
         self::assertSame(['идти', 'шёл', 'шла'], $entry->allForms());
     }
+
+    public function testToArrayOmitsEmptySections(): void
+    {
+        $bare = new WordEntry('стол', Gender::Masculine);
+        $full = new WordEntry('кот', Gender::Masculine, ['nom:pl' => 'коты'], true);
+
+        self::assertSame(['g' => 'm'], $bare->toArray());
+        self::assertSame(['g' => 'm', 'f' => ['nom:pl' => 'коты'], 'a' => true], $full->toArray());
+    }
+
+    public function testToArrayRoundTripsThroughFromArray(): void
+    {
+        $entry = new WordEntry('кот', Gender::Masculine, ['nom:pl' => 'коты'], true);
+        $copy = WordEntry::fromArray($entry->lemma, $entry->toArray());
+
+        self::assertSame($entry->toArray(), $copy->toArray());
+        self::assertSame($entry->gender, $copy->gender);
+        self::assertSame($entry->animate, $copy->animate);
+    }
 }
