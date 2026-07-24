@@ -188,14 +188,25 @@ if ($memoryTarget !== null) {
         exit(1);
     }
 
-    $operation = $make();
     $iterations = isset($makeSpell[$memoryTarget]) ? SPELL_ITERATIONS : ITERATIONS;
+
+    // Вклад ТОЛЬКО библиотеки, а не всего процесса: удержание (данные,
+    // индексы, кэши поверх baseline интерпретатора и автолоадера) плюс
+    // видимый рабочий пик операций. Пик автолоадера dev-зависимостей выше
+    // рабочего сета маленьких библиотек, поэтому чистая дельта пика слепа —
+    // удержание же чувствительно для каждого участника одинаково честно.
+    $usageBefore = memory_get_usage(false);
+    $peakBefore = memory_get_peak_usage(false);
+    $operation = $make();
 
     for ($i = 0; $i < $iterations; $i++) {
         $operation();
     }
 
-    echo (int) round(memory_get_peak_usage(false) / 1024);
+    $retained = memory_get_usage(false) - $usageBefore;
+    $spike = max(0, memory_get_peak_usage(false) - $peakBefore);
+
+    echo (int) round(($retained + $spike) / 1024);
     exit(0);
 }
 
@@ -383,7 +394,7 @@ $result = [
         'results' => $performance,
     ],
     'memory' => [
-        'operation' => 'Пик памяти на ' . number_format(ITERATIONS, 0, '.', ' ') . ' операций (изолированный процесс, только целевая библиотека)',
+        'operation' => 'Память самой библиотеки (не процесса): удержание + рабочий пик на ' . number_format(ITERATIONS, 0, '.', ' ') . ' операций, изолированный процесс, baseline интерпретатора и автолоадера вычтен',
         'unit' => 'KB',
         'results' => $memory,
     ],
@@ -408,7 +419,7 @@ $result = [
         [
             'title' => 'Числа прописью — потребление памяти',
             'measure' => 'Пиковая память',
-            'operation' => 'Пик памяти на ' . number_format(SPELL_ITERATIONS, 0, '.', ' ') . ' операций (изолированный процесс)',
+            'operation' => 'Память самой библиотеки (не процесса): удержание + рабочий пик на ' . number_format(SPELL_ITERATIONS, 0, '.', ' ') . ' операций, изолированный процесс, baseline вычтен³',
             'unit' => 'KB',
             'results' => $spellMemory,
             'winner' => 'легчайшее решение',
@@ -417,6 +428,7 @@ $result = [
     ],
     'footnotes' => [
         '² ext-intl (ICU) — расширение PHP, а не устанавливаемая composer-библиотека; включено в сравнение как сильнейший спеллер-аналог.',
+        '³ Правила ICU живут в нативной памяти расширения (вне PHP-кучи): PHP-замер видит только лёгкую обвязку intl, поэтому его число не отражает фактическую память данных ICU.',
     ],
 ];
 

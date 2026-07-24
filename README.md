@@ -6,7 +6,13 @@
 
 # CloudCastle Dictionary
 
+<!-- BADGES:START -->
 [![Packagist Version](https://img.shields.io/packagist/v/cloud-castle/dictionary?label=packagist&color=3b82f6)](https://packagist.org/packages/cloud-castle/dictionary) [![PHP Version](https://img.shields.io/packagist/php-v/cloud-castle/dictionary?color=777bb4)](https://packagist.org/packages/cloud-castle/dictionary) [![License](https://img.shields.io/packagist/l/cloud-castle/dictionary?color=22c55e)](LICENSE) [![Downloads](https://img.shields.io/packagist/dt/cloud-castle/dictionary?label=downloads&color=f97316)](https://packagist.org/packages/cloud-castle/dictionary) [![Monthly Downloads](https://img.shields.io/packagist/dm/cloud-castle/dictionary?label=monthly&color=f97316)](https://packagist.org/packages/cloud-castle/dictionary) [![Stars](https://img.shields.io/packagist/stars/cloud-castle/dictionary?color=eab308)](https://packagist.org/packages/cloud-castle/dictionary) [![Dependents](https://img.shields.io/packagist/dependents/cloud-castle/dictionary?color=8b5cf6)](https://packagist.org/packages/cloud-castle/dictionary)
+
+[![Release](https://img.shields.io/badge/release-v1.2.0-3b82f6)](https://gitverse.ru/cloud-castle/dictionary/releases) [![CI](https://img.shields.io/badge/CI-PHP%208.1%E2%80%938.5-0ea5e9)](https://gitverse.ru/cloud-castle/dictionary/actions) [![Wiki](https://img.shields.io/badge/wiki-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0%20%D0%BD%D0%B0%20%D1%84%D0%B8%D1%87%D1%83-14b8a6)](https://gitverse.ru/cloud-castle/dictionary/wiki) [![Pages](https://img.shields.io/badge/pages-phpDocumentor-6366f1)](https://cloud-castle.gitverse.site/dictionary/) [![Source](https://img.shields.io/badge/gitverse-cloud--castle%2Fdictionary-64748b)](https://gitverse.ru/cloud-castle/dictionary)
+
+[![PHPStan](https://img.shields.io/badge/phpstan-max%2C%200%20%D0%BE%D1%88%D0%B8%D0%B1%D0%BE%D0%BA-brightgreen)](https://gitverse.ru/cloud-castle/dictionary) [![Psalm](https://img.shields.io/badge/psalm-level%201-brightgreen)](https://gitverse.ru/cloud-castle/dictionary) [![PHPMD](https://img.shields.io/badge/phpmd-0%20%D0%BD%D0%B0%D1%80%D1%83%D1%88%D0%B5%D0%BD%D0%B8%D0%B9-brightgreen)](https://gitverse.ru/cloud-castle/dictionary) [![PHPCS](https://img.shields.io/badge/phpcs-PSR--12%2C%200-brightgreen)](https://gitverse.ru/cloud-castle/dictionary) [![Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)](https://gitverse.ru/cloud-castle/dictionary) [![Infection MSI](https://img.shields.io/badge/Infection%20MSI-100%25-brightgreen)](https://gitverse.ru/cloud-castle/dictionary) [![OpenSSF Scorecard](https://img.shields.io/badge/OpenSSF%20Scorecard-n%2Fa%20%28GitVerse%29-lightgrey)](https://securityscorecards.dev/)
+<!-- BADGES:END -->
 
 > Многоязычный словарь словоформ для PHP 8.1+: выверенные формы слов
 > (в т.ч. нерегулярные) для 5 языков, поиск по лемме и любой форме,
@@ -124,25 +130,25 @@ _Образование мн. числа 30 выверенных слов, 40 00
 
 | Решение | Время (мс) | Итог |
 |---|:---:|---|
-| 🏆 **CloudCastle** | **83,2** | быстрейшее среди библиотек |
-| doctrine | 87,1 | аналог |
-| наивно¹ | 153,9 | базовый уровень (не библиотека) |
-| illuminate | 1 075,9 | аналог |
-| symfony | 2 162,5 | аналог |
-| icanboogie | 4 224,9 | аналог |
+| 🏆 **CloudCastle** | **83,7** | быстрейшее среди библиотек |
+| doctrine | 88,8 | аналог |
+| наивно¹ | 161,4 | базовый уровень (не библиотека) |
+| illuminate | 1 100,7 | аналог |
+| symfony | 2 253,6 | аналог |
+| icanboogie | 4 386,1 | аналог |
 
 ### 4. Потребление памяти
 
-_Пик памяти на 40 000 операций (изолированный процесс, только целевая библиотека)._
+_Память самой библиотеки (не процесса): удержание + рабочий пик на 40 000 операций, изолированный процесс, baseline интерпретатора и автолоадера вычтен._
 
 | Решение | Пиковая память (KB) | Итог |
 |---|:---:|---|
-| 🏆 **CloudCastle** | **7 085** | легчайшее среди библиотек |
-| doctrine | 7 085 | аналог |
-| symfony | 7 085 | аналог |
-| icanboogie | 7 085 | аналог |
-| наивно¹ | 7 085 | базовый уровень (не библиотека) |
-| illuminate | 7 410 | аналог |
+| наивно¹ | 1 | базовый уровень (не библиотека) |
+| 🏆 **CloudCastle** | **84** | легчайшее среди библиотек |
+| symfony | 86 | аналог |
+| icanboogie | 103 | аналог |
+| doctrine | 297 | аналог |
+| illuminate | 1 056 | аналог |
 
 ### 5. Числа прописью — корректность
 
@@ -163,21 +169,35 @@ _Число прописью (ru) для 30 чисел, 20 000 раз (мини�
 
 | Решение | Время (мс) | Итог |
 |---|:---:|---|
-| 🏆 **CloudCastle** | **710,1** | быстрейшее решение |
-| intl² | 903,4 | аналог |
+| 🏆 **CloudCastle** | **732,3** | быстрейшее решение |
+| intl² | 930,2 | аналог |
 
 ### 7. Числа прописью — потребление памяти
 
-_Пик памяти на 20 000 операций (изолированный процесс)._
+_Память самой библиотеки (не процесса): удержание + рабочий пик на 20 000 операций, изолированный процесс, baseline вычтен³._
 
 | Решение | Пиковая память (KB) | Итог |
 |---|:---:|---|
-| 🏆 **CloudCastle** | **7 085** | легчайшее решение |
-| intl² | 7 085 | аналог |
+| 🏆 **intl²** | **1** | легчайшее решение |
+| CloudCastle | 74 | аналог |
+
+### 8. Качество кода
+
+_Единые инструменты и настройки проекта прогнаны на исходниках каждого участника; меньше нарушений — лучше. «н/д» — не измеримо из пакета (тесты аналогов не поставляются) либо инструмент не отработал._
+
+| Метрика | CloudCastle | doctrine | symfony | icanboogie | illuminate |
+|---|---|---|---|---|---|
+| PHPStan (level max + strict), ошибок | **🏆 0** | **🏆 0** | 432 | 28 | 2 341 |
+| PHPCS (PSR-12), нарушений | **🏆 0** | 3 | 188 | 11 | 384 |
+| PHPMD (правила проекта), нарушений | **🏆 0** | 10 | 113 | 16 | н/д |
+| Покрытие строк тестами, % | **100** | н/д | н/д | н/д | н/д |
+| Infection MSI (мутации), % | **100** | н/д | н/д | н/д | н/д |
+| **Побед** | **🏆 3** | 1 | 0 | 0 | 0 |
 
 ¹ Базовый уровень (нативные вызовы/примитивы без полноты решения) показан
 для контекста и не претендует на победу среди библиотек-аналогов.
 ² ext-intl (ICU) — расширение PHP, а не устанавливаемая composer-библиотека; включено в сравнение как сильнейший спеллер-аналог.
+³ Правила ICU живут в нативной памяти расширения (вне PHP-кучи): PHP-замер видит только лёгкую обвязку intl, поэтому его число не отражает фактическую память данных ICU.
 
 <!-- COMPARISON:END -->
 

@@ -141,10 +141,12 @@
         "docs": "phpdoc run --config=phpdoc.dist.xml --target=site",
         "docs:build": [
             "@docs:compare",
+            "@docs:quality",
             "@docs:generate"
         ],
         "docs:compare": "@php benchmarks/compare.php",
         "docs:generate": "@php benchmarks/generate.php",
+        "docs:quality": "@php benchmarks/quality.php",
         "fix": [
             "@rector-fix",
             "@cs-fix",
@@ -196,9 +198,10 @@
         "deps-audit": "Проверка уязвимостей зависимостей (composer audit)",
         "deptrac": "Проверка архитектурных слоёв",
         "docs": "Сгенерировать API-документацию (phpDocumentor) в каталог site/",
-        "docs:build": "Прогнать сравнительные тесты и сгенерировать таблицы сравнения",
+        "docs:build": "Прогнать сравнительные тесты, качество кода и сгенерировать таблицы сравнения",
         "docs:compare": "Прогнать честные сравнительные бенчмарки (benchmarks/compare.php)",
         "docs:generate": "Сгенерировать таблицы сравнения в README/wiki/doc из результатов",
+        "docs:quality": "Сравнить качество кода с аналогами едиными инструментами (benchmarks/quality.php)",
         "fix": "Автоисправления: Rector + PHP CS Fixer + PHPCBF",
         "infection": "Мутационное тестирование (алиас test:mutation)",
         "lint": "Проверка синтаксиса PHP",

@@ -151,6 +151,54 @@ foreach ($extraMeasures as $extra) {
         . $renderMeasure($extra['measure'], $extra, $extra['baselines'] ?? [], $label, $extra['winner']) . "\n";
 }
 
+/** @var array{title: string, note: string, participants: list<string>, rows: list<array{label: string, values: array<string, int|float|null>, counted: bool}>}|null $quality */
+$quality = $data['quality'] ?? null;
+
+if ($quality !== null) {
+    $participants = $quality['participants'];
+    $block .= '### ' . $sectionNo++ . '. ' . $quality['title'] . "\n\n"
+        . '_' . $quality['note'] . "._\n\n"
+        . '| Метрика | ' . implode(' | ', array_map($label, $participants)) . " |\n"
+        . '|' . str_repeat('---|', count($participants) + 1) . "\n";
+    $wins = array_fill_keys($participants, 0);
+
+    foreach ($quality['rows'] as $row) {
+        $numeric = array_filter($row['values'], static fn ($v): bool => $v !== null);
+        $best = $row['counted'] && $numeric !== [] ? min($numeric) : null;
+        $cells = [];
+
+        foreach ($participants as $name) {
+            $value = $row['values'][$name] ?? null;
+
+            if ($value === null) {
+                $cells[] = 'н/д';
+
+                continue;
+            }
+
+            $formatted = is_float($value) ? number_format($value, 2, ',', ' ') : number_format($value, 0, ',', ' ');
+
+            if ($row['counted'] && $value === $best) {
+                $wins[$name]++;
+                $cells[] = '**🏆 ' . $formatted . '**';
+
+                continue;
+            }
+
+            $cells[] = $row['counted'] ? $formatted : '**' . $formatted . '**';
+        }
+
+        $block .= '| ' . $row['label'] . ' | ' . implode(' | ', $cells) . " |\n";
+    }
+
+    $maxWins = max($wins);
+    $winCells = array_map(
+        static fn (string $name): string => $wins[$name] === $maxWins ? '**🏆 ' . $wins[$name] . '**' : (string) $wins[$name],
+        $participants,
+    );
+    $block .= '| **Побед** | ' . implode(' | ', $winCells) . " |\n\n";
+}
+
 if ($baselines !== []) {
     $block .= "¹ Базовый уровень (нативные вызовы/примитивы без полноты решения) показан\n"
         . "для контекста и не претендует на победу среди библиотек-аналогов.\n";
@@ -163,9 +211,72 @@ foreach ($footnotes as $footnote) {
     $block .= $footnote . "\n";
 }
 
+// 0. Бейджи README: три группы (packagist / gitverse / качество кода),
+// значения качества — из фактических результатов прогонов.
+$pkg = 'cloud-castle/dictionary';
+$repo = 'https://gitverse.ru/cloud-castle/dictionary';
+$shield = static fn (string $label, string $value, string $color): string =>
+    'https://img.shields.io/badge/' . rawurlencode($label) . '-' . rawurlencode($value) . '-' . $color;
+$release = trim((string) shell_exec('cd ' . escapeshellarg($root) . ' && git describe --tags --abbrev=0 2>/dev/null'));
+$release = $release === '' ? 'v?' : $release;
+
+$qualityValues = [];
+
+foreach (($data['quality']['rows'] ?? []) as $row) {
+    $qualityValues[$row['label']] = $row['values']['cloud-castle/dictionary'] ?? null;
+}
+
+$fmt = static function (int|float|null $value): string {
+    if ($value === null) {
+        return 'n/a';
+    }
+
+    return is_float($value) ? rtrim(rtrim(number_format($value, 2, '.', ''), '0'), '.') : (string) $value;
+};
+
+$packagistBadges = implode(' ', [
+    '[![Packagist Version](https://img.shields.io/packagist/v/' . $pkg . '?label=packagist&color=3b82f6)](https://packagist.org/packages/' . $pkg . ')',
+    '[![PHP Version](https://img.shields.io/packagist/php-v/' . $pkg . '?color=777bb4)](https://packagist.org/packages/' . $pkg . ')',
+    '[![License](https://img.shields.io/packagist/l/' . $pkg . '?color=22c55e)](LICENSE)',
+    '[![Downloads](https://img.shields.io/packagist/dt/' . $pkg . '?label=downloads&color=f97316)](https://packagist.org/packages/' . $pkg . ')',
+    '[![Monthly Downloads](https://img.shields.io/packagist/dm/' . $pkg . '?label=monthly&color=f97316)](https://packagist.org/packages/' . $pkg . ')',
+    '[![Stars](https://img.shields.io/packagist/stars/' . $pkg . '?color=eab308)](https://packagist.org/packages/' . $pkg . ')',
+    '[![Dependents](https://img.shields.io/packagist/dependents/' . $pkg . '?color=8b5cf6)](https://packagist.org/packages/' . $pkg . ')',
+]);
+
+$gitverseBadges = implode(' ', [
+    '[![Release](' . $shield('release', $release, '3b82f6') . ')](' . $repo . '/releases)',
+    '[![CI](' . $shield('CI', 'PHP 8.1–8.5', '0ea5e9') . ')](' . $repo . '/actions)',
+    '[![Wiki](' . $shield('wiki', 'страница на фичу', '14b8a6') . ')](' . $repo . '/wiki)',
+    '[![Pages](' . $shield('pages', 'phpDocumentor', '6366f1') . ')](https://cloud-castle.gitverse.site/dictionary/)',
+    '[![Source](' . $shield('gitverse', 'cloud--castle/dictionary', '64748b') . ')](' . $repo . ')',
+]);
+
+$qualityBadges = implode(' ', [
+    '[![PHPStan](' . $shield('phpstan', 'max, ' . $fmt($qualityValues['PHPStan (level max + strict), ошибок'] ?? null) . ' ошибок', 'brightgreen') . ')](' . $repo . ')',
+    '[![Psalm](' . $shield('psalm', 'level 1', 'brightgreen') . ')](' . $repo . ')',
+    '[![PHPMD](' . $shield('phpmd', $fmt($qualityValues['PHPMD (правила проекта), нарушений'] ?? null) . ' нарушений', 'brightgreen') . ')](' . $repo . ')',
+    '[![PHPCS](' . $shield('phpcs', 'PSR--12, ' . $fmt($qualityValues['PHPCS (PSR-12), нарушений'] ?? null), 'brightgreen') . ')](' . $repo . ')',
+    '[![Coverage](' . $shield('coverage', $fmt($qualityValues['Покрытие строк тестами, %'] ?? null) . '%', 'brightgreen') . ')](' . $repo . ')',
+    '[![Infection MSI](' . $shield('Infection MSI', $fmt($qualityValues['Infection MSI (мутации), %'] ?? null) . '%', 'brightgreen') . ')](' . $repo . ')',
+    '[![OpenSSF Scorecard](' . $shield('OpenSSF Scorecard', 'n/a (GitVerse)', 'lightgrey') . ')](https://securityscorecards.dev/)',
+]);
+
+$badgesBlock = $packagistBadges . "\n\n" . $gitverseBadges . "\n\n" . $qualityBadges;
+
 // 1. README между маркерами.
 $readmePath = $root . '/README.md';
 $readme = (string) file_get_contents($readmePath);
+$badgeStart = '<!-- BADGES:START -->';
+$badgeEnd = '<!-- BADGES:END -->';
+
+if (str_contains($readme, $badgeStart) && str_contains($readme, $badgeEnd)) {
+    $pattern = '/' . preg_quote($badgeStart, '/') . '.*' . preg_quote($badgeEnd, '/') . '/s';
+    $readme = preg_replace($pattern, $badgeStart . "\n" . $badgesBlock . "\n" . $badgeEnd, $readme) ?? $readme;
+    file_put_contents($readmePath, $readme);
+    echo "README.md: бейджи обновлены\n";
+}
+
 $start = '<!-- COMPARISON:START -->';
 $end = '<!-- COMPARISON:END -->';
 
