@@ -83,7 +83,7 @@ final class CompetitorInteroperabilityTest extends TestCase
         $german = Dictionary::load('de', WordClass::Noun);
         $doctrine = InflectorFactory::create()->build();
 
-        $coveredByUsButNotAlgorithm = 0;
+        $coveredOnlyByUs = 0;
 
         foreach ($german->lemmas() as $singular) {
             $expected = $german->formOf($singular, 'nom:pl');
@@ -93,13 +93,13 @@ final class CompetitorInteroperabilityTest extends TestCase
             }
 
             if ($doctrine->pluralize($singular) !== $expected) {
-                $coveredByUsButNotAlgorithm++;
+                $coveredOnlyByUs++;
             }
         }
 
         self::assertGreaterThan(
             0,
-            $coveredByUsButNotAlgorithm,
+            $coveredOnlyByUs,
             'словарь покрывает немецкий, недоступный англоцентричным алгоритмам',
         );
     }
