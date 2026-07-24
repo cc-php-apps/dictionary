@@ -125,15 +125,42 @@ $block = "Все таблицы ниже **сгенерированы автом
     . '_' . $data['performance']['operation'] . "._\n\n"
     . $renderMeasure('Время', $data['performance'], $baselines, $label, 'быстрейшее среди библиотек') . "\n";
 
+$sectionNo = 4;
+
 if (isset($data['memory'])) {
     $block .= "### 4. Потребление памяти\n\n"
         . '_' . $data['memory']['operation'] . "._\n\n"
         . $renderMeasure('Пиковая память', $data['memory'], $baselines, $label, 'легчайшее среди библиотек') . "\n";
+    $sectionNo = 5;
+}
+
+/** @var list<array{title: string, row_title: string, capabilities: list<string>, matrix: array<string, list<bool>>}> $extraMatrices */
+$extraMatrices = $data['extra_matrices'] ?? [];
+
+foreach ($extraMatrices as $extra) {
+    $block .= '### ' . $sectionNo++ . '. ' . $extra['title'] . "\n\n"
+        . $renderMatrix($extra['row_title'], $extra, $ordered, $own, $label) . "\n";
+}
+
+/** @var list<array{title: string, measure: string, operation: string, unit: string, results: array<string, int|float>, winner: string, baselines?: list<string>}> $extraMeasures */
+$extraMeasures = $data['extra_measures'] ?? [];
+
+foreach ($extraMeasures as $extra) {
+    $block .= '### ' . $sectionNo++ . '. ' . $extra['title'] . "\n\n"
+        . '_' . $extra['operation'] . "._\n\n"
+        . $renderMeasure($extra['measure'], $extra, $extra['baselines'] ?? [], $label, $extra['winner']) . "\n";
 }
 
 if ($baselines !== []) {
     $block .= "¹ Базовый уровень (нативные вызовы/примитивы без полноты решения) показан\n"
         . "для контекста и не претендует на победу среди библиотек-аналогов.\n";
+}
+
+/** @var list<string> $footnotes */
+$footnotes = $data['footnotes'] ?? [];
+
+foreach ($footnotes as $footnote) {
+    $block .= $footnote . "\n";
 }
 
 // 1. README между маркерами.

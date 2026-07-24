@@ -17,6 +17,8 @@ declare(strict_types=1);
 require __DIR__ . '/../vendor/autoload.php';
 
 use CloudCastle\Dictionary\Dictionary;
+use CloudCastle\Dictionary\Gender;
+use CloudCastle\Dictionary\Speller\NumberSpeller;
 use CloudCastle\Dictionary\WordClass;
 use Doctrine\Inflector\InflectorFactory;
 use ICanBoogie\Inflector;
@@ -24,7 +26,15 @@ use Illuminate\Support\Str;
 use Symfony\Component\String\Inflector\EnglishInflector;
 
 const ITERATIONS = 40000;
+const SPELL_ITERATIONS = 20000;
 const RUNS = 4;
+
+/** Числа для замера спеллера: единицы, teens, сотни, разряды, отрицательные. */
+const SPELL_NUMBERS = [
+    0, 7, 21, 42, 100, 101, 999, 1000, 1001, 2000, 21000, 100000, 123456,
+    999999, 1000000, 2000001, 123456789, 999999999, 1000000000,
+    -42, -1001, -123456789, 5, 11, 14, 111, 114, 500000, 750, 808,
+];
 
 /** Трудные слова (все присутствуют в словаре) и их правильные формы мн. числа. */
 const CASES = [
@@ -132,6 +142,36 @@ $makeOperation = [
     },
 ];
 
+/** @var array<string, callable(): callable(): int $makeSpell Спеллер: сумма длин прописи набора чисел. */
+$makeSpell = [
+    'speller/cloud-castle' => static function (): callable {
+        $speller = NumberSpeller::for('ru');
+
+        return static function () use ($speller): int {
+            $sum = 0;
+
+            foreach (SPELL_NUMBERS as $n) {
+                $sum += strlen($speller->spell($n));
+            }
+
+            return $sum;
+        };
+    },
+    'speller/ext-intl' => static function (): callable {
+        $formatter = new NumberFormatter('ru', NumberFormatter::SPELLOUT);
+
+        return static function () use ($formatter): int {
+            $sum = 0;
+
+            foreach (SPELL_NUMBERS as $n) {
+                $sum += strlen((string) $formatter->format($n));
+            }
+
+            return $sum;
+        };
+    },
+];
+
 $memoryTarget = null;
 
 foreach ($argv as $index => $arg) {
@@ -141,7 +181,7 @@ foreach ($argv as $index => $arg) {
 }
 
 if ($memoryTarget !== null) {
-    $make = $makeOperation[$memoryTarget] ?? null;
+    $make = $makeOperation[$memoryTarget] ?? $makeSpell[$memoryTarget] ?? null;
 
     if ($make === null) {
         fwrite(STDERR, "Неизвестный аналог: {$memoryTarget}\n");
@@ -149,8 +189,9 @@ if ($memoryTarget !== null) {
     }
 
     $operation = $make();
+    $iterations = isset($makeSpell[$memoryTarget]) ? SPELL_ITERATIONS : ITERATIONS;
 
-    for ($i = 0; $i < ITERATIONS; $i++) {
+    for ($i = 0; $i < $iterations; $i++) {
         $operation();
     }
 
@@ -197,6 +238,50 @@ foreach ($pluralizers as $name => $pluralize) {
     $correctnessMatrix[$name] = $row;
 }
 
+// ext-intl не образует словоформы существительных — честные «нет» фактом.
+$correctnessMatrix['ext-intl'] = array_fill(0, count(CASES), false);
+
+// Корректность спеллера: РЕАЛЬНЫЕ вызовы нашего спеллера и ICU (ext-intl).
+$intlFor = static fn (string $locale): NumberFormatter => new NumberFormatter($locale, NumberFormatter::SPELLOUT);
+$intlRuFem = $intlFor('ru');
+$intlRuFem->setTextAttribute(NumberFormatter::DEFAULT_RULESET, '%spellout-cardinal-feminine');
+
+/** @var list<array{0: string, 1: bool, 2: bool}> $spellerChecks проверка → [наш результат, результат intl] */
+$spellerChecks = [
+    ['ru: 1000 → «одна тысяча»',
+        NumberSpeller::for('ru')->spell(1000) === 'одна тысяча',
+        $intlFor('ru')->format(1000) === 'одна тысяча'],
+    ['ru: 21 в женском роде → «двадцать одна»',
+        NumberSpeller::for('ru')->spell(21, Gender::Feminine) === 'двадцать одна',
+        $intlRuFem->format(21) === 'двадцать одна'],
+    ['ru: «3,14» → «три целых четырнадцать сотых»',
+        NumberSpeller::for('ru')->spellDecimal('3,14') === 'три целых четырнадцать сотых',
+        $intlFor('ru')->format(3.14) === 'три целых четырнадцать сотых'],
+    ['es: 21 000 → «veintiún mil» (апокопа)',
+        NumberSpeller::for('es')->spell(21000) === 'veintiún mil',
+        $intlFor('es')->format(21000) === 'veintiún mil'],
+    ['fr: 80 → «quatre-vingts»',
+        NumberSpeller::for('fr')->spell(80) === 'quatre-vingts',
+        $intlFor('fr')->format(80) === 'quatre-vingts'],
+    ['Весь диапазон int64 прописью (PHP_INT_MAX)',
+        str_contains(NumberSpeller::for('ru')->spell(PHP_INT_MAX), 'квинтиллион'),
+        !preg_match('/\d/', (string) $intlFor('ru')->format(PHP_INT_MAX))],
+    ['Без служебных символов в словах (de: 101 без soft hyphen)',
+        NumberSpeller::for('de')->spell(101) === 'einhunderteins',
+        (string) $intlFor('de')->format(101) === 'einhunderteins'],
+];
+
+$spellerCapabilities = array_column($spellerChecks, 0);
+$spellerMatrix = [
+    'cloud-castle/dictionary' => array_map(static fn (array $c): bool => $c[1], $spellerChecks),
+    'ext-intl' => array_map(static fn (array $c): bool => $c[2], $spellerChecks),
+];
+
+// Инфлекторы чисел прописью не пишут — честные «нет» по всем проверкам.
+foreach (['doctrine/inflector', 'symfony/string', 'icanboogie/inflector', 'illuminate/support', 'native/naive'] as $name) {
+    $spellerMatrix[$name] = array_fill(0, count($spellerChecks), false);
+}
+
 $performance = [];
 $memory = [];
 
@@ -220,12 +305,36 @@ foreach ($operations as $name => $operation) {
     $memory[$name] = (int) trim((string) shell_exec($command));
 }
 
+$spellPerformance = [];
+$spellMemory = [];
+
+foreach ($makeSpell as $name => $make) {
+    $operation = $make();
+    $operation();
+    $best = INF;
+
+    for ($run = 0; $run < RUNS; $run++) {
+        $start = hrtime(true);
+
+        for ($i = 0; $i < SPELL_ITERATIONS; $i++) {
+            $operation();
+        }
+
+        $best = min($best, (float) (hrtime(true) - $start) / 1e6);
+    }
+
+    $spellPerformance[$name] = round($best, 1);
+
+    $command = sprintf('%s %s --memory %s', escapeshellarg(PHP_BINARY), escapeshellarg(__FILE__), escapeshellarg($name));
+    $spellMemory[$name] = (int) trim((string) shell_exec($command));
+}
+
 $result = [
     'package' => 'cloud-castle/dictionary',
     'own' => 'cloud-castle/dictionary',
     'generated_at' => gmdate('c'),
     'php_version' => PHP_VERSION,
-    'competitors' => array_keys($operations),
+    'competitors' => [...array_keys($operations), 'ext-intl'],
     'baselines' => ['native/naive'],
     'labels' => [
         'cloud-castle/dictionary' => 'CloudCastle',
@@ -234,6 +343,9 @@ $result = [
         'icanboogie/inflector' => 'icanboogie',
         'illuminate/support' => 'illuminate',
         'native/naive' => 'наивно¹',
+        'ext-intl' => 'intl²',
+        'speller/cloud-castle' => 'CloudCastle',
+        'speller/ext-intl' => 'intl²',
     ],
     'features' => [
         'capabilities' => [
@@ -241,15 +353,20 @@ $result = [
             'Произвольные грамматические формы по ключу (не только plural)',
             'Обратный поиск: запись по лемме или любой словоформе',
             'Слияние пользовательских словарей с приоритетом',
-            'Нулевые внешние зависимости',
+            'Числа прописью: 5 языков, род, дроби, весь диапазон int',
+            'Согласование словоформы с количеством (CLDR: 1 яблоко / 5 яблок)',
+            'Толерантный поиск: без учёта регистра и «ё» ↔ «е»',
+            'Экспорт, итерация и JSON-сериализация словаря',
+            'Не требует PHP-расширений и внешних зависимостей',
         ],
         'matrix' => [
-            'cloud-castle/dictionary' => [true, true, true, true, true],
-            'doctrine/inflector' => [false, false, false, false, true],
-            'symfony/string' => [true, false, false, false, true],
-            'icanboogie/inflector' => [true, false, false, false, true],
-            'illuminate/support' => [false, false, false, false, false],
-            'native/naive' => [false, false, false, false, true],
+            'cloud-castle/dictionary' => [true, true, true, true, true, true, true, true, true],
+            'doctrine/inflector' => [false, false, false, false, false, false, false, false, true],
+            'symfony/string' => [true, false, false, false, false, false, false, false, true],
+            'icanboogie/inflector' => [true, false, false, false, false, false, false, false, true],
+            'illuminate/support' => [false, false, false, false, false, false, false, false, false],
+            'native/naive' => [false, false, false, false, false, false, false, false, true],
+            'ext-intl' => [false, false, false, false, true, true, false, false, false],
         ],
     ],
     'security' => [
@@ -269,6 +386,37 @@ $result = [
         'operation' => 'Пик памяти на ' . number_format(ITERATIONS, 0, '.', ' ') . ' операций (изолированный процесс, только целевая библиотека)',
         'unit' => 'KB',
         'results' => $memory,
+    ],
+    'extra_matrices' => [
+        [
+            'title' => 'Числа прописью — корректность',
+            'row_title' => 'Проверка (реальный вызов)',
+            'capabilities' => $spellerCapabilities,
+            'matrix' => $spellerMatrix,
+        ],
+    ],
+    'extra_measures' => [
+        [
+            'title' => 'Числа прописью — производительность',
+            'measure' => 'Время',
+            'operation' => 'Число прописью (ru) для ' . count(SPELL_NUMBERS) . ' чисел, ' . number_format(SPELL_ITERATIONS, 0, '.', ' ') . ' раз (минимум из ' . RUNS . ')',
+            'unit' => 'мс',
+            'results' => $spellPerformance,
+            'winner' => 'быстрейшее решение',
+            'baselines' => [],
+        ],
+        [
+            'title' => 'Числа прописью — потребление памяти',
+            'measure' => 'Пиковая память',
+            'operation' => 'Пик памяти на ' . number_format(SPELL_ITERATIONS, 0, '.', ' ') . ' операций (изолированный процесс)',
+            'unit' => 'KB',
+            'results' => $spellMemory,
+            'winner' => 'легчайшее решение',
+            'baselines' => [],
+        ],
+    ],
+    'footnotes' => [
+        '² ext-intl (ICU) — расширение PHP, а не устанавливаемая composer-библиотека; включено в сравнение как сильнейший спеллер-аналог.',
     ],
 ];
 
