@@ -206,6 +206,30 @@ final class ShippedDataTest extends TestCase
         self::assertSame('лет', $nouns->formOf('год', 'gen:pl'));
     }
 
+    public function testRussianFleetingVowelNouns(): void
+    {
+        $nouns = Dictionary::load('ru', WordClass::Noun);
+
+        // Беглая «о»/«е» выпадает в косвенных падежах единственного числа.
+        self::assertSame('угла', $nouns->formOf('угол', 'gen:sg'));
+        self::assertSame('огня', $nouns->formOf('огонь', 'gen:sg'));
+        self::assertSame('льда', $nouns->formOf('лёд', 'gen:sg'));
+        self::assertSame('сна', $nouns->formOf('сон', 'gen:sg'));
+        self::assertSame('узла', $nouns->formOf('узел', 'gen:sg'));
+
+        // Одушевлённые: винительный = родительный, беглая выпадает и там.
+        self::assertSame('орла', $nouns->formOf('орёл', 'acc:sg'));
+        self::assertSame('львов', $nouns->formOf('лев', 'acc:pl'));
+
+        // Женский род 3-го склонения: любовь → любви (беглая «о»).
+        self::assertSame('любви', $nouns->formOf('любовь', 'gen:sg'));
+        self::assertSame('любовью', $nouns->formOf('любовь', 'ins:sg'));
+
+        // Во множественном беглая не «просачивается»: угол → углы, не «уголы».
+        self::assertSame('углы', $nouns->formOf('угол', 'nom:pl'));
+        self::assertSame('огни', $nouns->formOf('огонь', 'nom:pl'));
+    }
+
     public function testRussianVerbTenses(): void
     {
         $verbs = Dictionary::load('ru', WordClass::Verb);
