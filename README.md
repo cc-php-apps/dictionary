@@ -9,7 +9,7 @@
 <!-- BADGES:START -->
 [![Packagist Version](https://img.shields.io/packagist/v/cloud-castle/dictionary?label=packagist&color=3b82f6)](https://packagist.org/packages/cloud-castle/dictionary) [![PHP Version](https://img.shields.io/packagist/php-v/cloud-castle/dictionary?color=777bb4)](https://packagist.org/packages/cloud-castle/dictionary) [![License](https://img.shields.io/packagist/l/cloud-castle/dictionary?color=22c55e)](LICENSE) [![Downloads](https://img.shields.io/packagist/dt/cloud-castle/dictionary?label=downloads&color=f97316)](https://packagist.org/packages/cloud-castle/dictionary) [![Monthly Downloads](https://img.shields.io/packagist/dm/cloud-castle/dictionary?label=monthly&color=f97316)](https://packagist.org/packages/cloud-castle/dictionary) [![Stars](https://img.shields.io/packagist/stars/cloud-castle/dictionary?color=eab308)](https://packagist.org/packages/cloud-castle/dictionary) [![Dependents](https://img.shields.io/packagist/dependents/cloud-castle/dictionary?color=8b5cf6)](https://packagist.org/packages/cloud-castle/dictionary)
 
-[![Release](https://img.shields.io/badge/release-v1.2.0-3b82f6)](https://gitverse.ru/cloud-castle/dictionary/releases) [![CI](https://img.shields.io/badge/CI-PHP%208.1%E2%80%938.5-0ea5e9)](https://gitverse.ru/cloud-castle/dictionary/actions) [![Wiki](https://img.shields.io/badge/wiki-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0%20%D0%BD%D0%B0%20%D1%84%D0%B8%D1%87%D1%83-14b8a6)](https://gitverse.ru/cloud-castle/dictionary/wiki) [![Pages](https://img.shields.io/badge/pages-phpDocumentor-6366f1)](https://cloud-castle.gitverse.site/dictionary/) [![Source](https://img.shields.io/badge/gitverse-cloud--castle%2Fdictionary-64748b)](https://gitverse.ru/cloud-castle/dictionary)
+[![Release](https://img.shields.io/badge/release-v1.2.1-3b82f6)](https://gitverse.ru/cloud-castle/dictionary/releases) [![CI](https://img.shields.io/badge/CI-PHP%208.1%E2%80%938.5-0ea5e9)](https://gitverse.ru/cloud-castle/dictionary/actions) [![Wiki](https://img.shields.io/badge/wiki-%D1%81%D1%82%D1%80%D0%B0%D0%BD%D0%B8%D1%86%D0%B0%20%D0%BD%D0%B0%20%D1%84%D0%B8%D1%87%D1%83-14b8a6)](https://gitverse.ru/cloud-castle/dictionary/wiki) [![Pages](https://img.shields.io/badge/pages-phpDocumentor-6366f1)](https://cloud-castle.gitverse.site/dictionary/) [![Source](https://img.shields.io/badge/gitverse-cloud--castle%2Fdictionary-64748b)](https://gitverse.ru/cloud-castle/dictionary)
 
 [![PHPStan](https://img.shields.io/badge/phpstan-max%2C%200%20%D0%BE%D1%88%D0%B8%D0%B1%D0%BE%D0%BA-brightgreen)](https://gitverse.ru/cloud-castle/dictionary) [![Psalm](https://img.shields.io/badge/psalm-level%201-brightgreen)](https://gitverse.ru/cloud-castle/dictionary) [![PHPMD](https://img.shields.io/badge/phpmd-0%20%D0%BD%D0%B0%D1%80%D1%83%D1%88%D0%B5%D0%BD%D0%B8%D0%B9-brightgreen)](https://gitverse.ru/cloud-castle/dictionary) [![PHPCS](https://img.shields.io/badge/phpcs-PSR--12%2C%200-brightgreen)](https://gitverse.ru/cloud-castle/dictionary) [![Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)](https://gitverse.ru/cloud-castle/dictionary) [![Infection MSI](https://img.shields.io/badge/Infection%20MSI-100%25-brightgreen)](https://gitverse.ru/cloud-castle/dictionary) [![OpenSSF Scorecard](https://img.shields.io/badge/OpenSSF%20Scorecard-n%2Fa%20%28GitVerse%29-lightgrey)](https://securityscorecards.dev/)
 <!-- BADGES:END -->
@@ -111,8 +111,9 @@ PHP 8.1.34, без Xdebug.
 | Согласование словоформы с количеством (CLDR: 1 яблоко / 5 яблок) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ |
 | Толерантный поиск: без учёта регистра и «ё» ↔ «е» | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Экспорт, итерация и JSON-сериализация словаря | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Русские слова с беглой гласной (отец → отца, угол → угла) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Не требует PHP-расширений и внешних зависимостей | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ |
-| **Всего** | **🏆 9** | 1 | 2 | 2 | 0 | 1 | 2 |
+| **Всего** | **🏆 10** | 1 | 2 | 2 | 0 | 1 | 2 |
 
 ### 2. Безопасность и корректность
 
@@ -131,12 +132,12 @@ _Образование мн. числа 30 выверенных слов, 40 00
 
 | Решение | Время (мс) | Итог |
 |---|:---:|---|
-| 🏆 **CloudCastle** | **83,7** | быстрейшее среди библиотек |
-| doctrine | 88,8 | аналог |
-| наивно¹ | 161,4 | базовый уровень (не библиотека) |
-| illuminate | 1 100,7 | аналог |
-| symfony | 2 253,6 | аналог |
-| icanboogie | 4 386,1 | аналог |
+| 🏆 **CloudCastle** | **82,5** | быстрейшее среди библиотек |
+| doctrine | 87,2 | аналог |
+| наивно¹ | 161,8 | базовый уровень (не библиотека) |
+| illuminate | 1 098,5 | аналог |
+| symfony | 2 197,3 | аналог |
+| icanboogie | 4 422 | аналог |
 
 ### 4. Потребление памяти
 
@@ -149,7 +150,7 @@ _Память самой библиотеки (не процесса): удер�
 | symfony | 86 | аналог |
 | icanboogie | 103 | аналог |
 | doctrine | 297 | аналог |
-| illuminate | 1 056 | аналог |
+| illuminate | 1 055 | аналог |
 
 ### 5. Числа прописью — корректность
 
@@ -170,8 +171,8 @@ _Число прописью (ru) для 30 чисел, 20 000 раз (мини�
 
 | Решение | Время (мс) | Итог |
 |---|:---:|---|
-| 🏆 **CloudCastle** | **732,3** | быстрейшее решение |
-| intl² | 930,2 | аналог |
+| 🏆 **CloudCastle** | **731,7** | быстрейшее решение |
+| intl² | 934,8 | аналог |
 
 ### 7. Числа прописью — потребление памяти
 
